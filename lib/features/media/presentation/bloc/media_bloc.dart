@@ -50,30 +50,38 @@ class MediaBloc extends Bloc<MediaEvent,MediaState>
     final currentList = state is MediaLoaded ? (state as MediaLoaded).mediaList : <MediaModel>[];
     emit(MediaLoaded(currentList,isUploading: true));
     
-    try
-    {
-      await mediaRepo.uploadMedia(file: event.file, title: event.title, updatedBy: event.adminEmail);
-    }
-    catch(e)
-    {
-      emit(MediaError("Failed to upload media"));
+    try {
+      await mediaRepo.uploadMedia(
+        file: event.file,
+        title: event.title,
+        updatedBy: event.adminEmail,
+      );
+    } catch (e) {
+      emit(MediaError("Failed to upload media: $e"));
+      emit(MediaLoaded(currentList, isUploading: false));
     }
   }
-  
-  
+
   Future<void> _onDeleteMedia(
-      DeletedMediaRequest event,
-      Emitter<MediaState> emit
-      )
-  async
-  {
-    
-    try{
+    DeletedMediaRequest event,
+    Emitter<MediaState> emit,
+  ) async {
+    final wasLoaded = state is MediaLoaded;
+    final currentList =
+        wasLoaded ? (state as MediaLoaded).mediaList : <MediaModel>[];
+    try {
       await mediaRepo.deleteMedia(id: event.id, storagePath: event.storagePath);
-    }catch(e)
-    {
-      emit(MediaError("Failed to delete media"));
-    
+    } catch (e) {
+      emit(MediaError("Failed to delete media: $e"));
+      if (wasLoaded) {
+        emit(MediaLoaded(currentList));
+      }
     }
+  }
+
+  @override
+  Future<void> close() {
+    _mediaSubscription?.cancel();
+    return super.close();
   }
 }

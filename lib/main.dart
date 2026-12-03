@@ -5,14 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'features/auth/presentation/bloc/item_event.dart';
+import 'features/media/data/media_repo.dart';
+import 'features/media/presentation/bloc/media_bloc.dart';
+import 'features/media/presentation/bloc/media_event.dart';
 import 'firebase_options.dart';
 import 'features/auth/data/auth_repo.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
 import 'features/presentation/login_screen.dart';
-import 'screens/admin_home_screen.dart';
-import 'screens/user_home_screen.dart';
+import 'screens/upload/admin_home_screen.dart';
+import 'screens/upload/user_home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,11 +25,15 @@ void main() async {
 
   final repo = AuthRepository();
   final itemRepo = ItemRepository();
+  final mediaRepo = MediaRepo();
   runApp(
     MultiBlocProvider(
      providers: [
        BlocProvider(create: (_) => AuthBloc(repo)..add(const AuthCheckRequest())), //Is user already Logged or Not
        BlocProvider(create: (_)=> ItemBloc(itemRepo)..add(const LoadItemsSubscription())),
+       BlocProvider(
+         create: (_) => MediaBloc(mediaRepo)..add(const LoadMediaSubscription()),
+       ),
      ],
       child: const MyApp(),
     ),

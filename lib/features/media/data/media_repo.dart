@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_app/features/media/domain/media_model.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 
 class MediaRepo {
   final FirebaseStorage _storage;
@@ -15,20 +15,22 @@ class MediaRepo {
 
   // Upload media to Firebase Storage
   Future<void> uploadMedia({
-    required File file,
+    required XFile file,
     required String title,
     required String updatedBy,
   }) async {
     //1 - GENERATE NAME FOR THE FILE WHICH UPLOADED
-    final fileName =
-        "${DateTime.now().millisecondsSinceEpoch}_${file.uri.pathSegments.last}";
+    final safeName = file.name.isNotEmpty ? file.name : 'image.jpg';
+    final fileName = "${DateTime.now().millisecondsSinceEpoch}_$safeName";
     final storagePath = "media/$fileName";
     final ref = _storage.ref().child(storagePath);
 
-    //2 - Upload file with Content Type
-    final uploadTask = ref.putFile(
-      file,
-      SettableMetadata(contentType: 'image/jpeg'),
+    //2 - Read bytes & Upload with Content Type (works on Web & Mobile)
+    final bytes = await file.readAsBytes();
+    final contentType = _resolveContentType(file);
+    final uploadTask = ref.putData(
+      bytes,
+      SettableMetadata(contentType: contentType),
     );
 
     final snapShot = await uploadTask;
@@ -46,9 +48,20 @@ class MediaRepo {
     });
   }
 
+  String _resolveContentType(XFile file) {
+    if (file.mimeType != null && file.mimeType!.isNotEmpty) {
+      return file.mimeType!;
+    }
+    final lower = file.name.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    return 'image/jpeg';
+  }
+
   Stream<List<MediaModel>> getMediaStream() {
     return _mediaCollection
-        .orderBy("uploadedAt", descending: true)
+        .orderBy("createdAt", descending: true)
         .snapshots()
         .map(
           (snapShot) => snapShot.docs

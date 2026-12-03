@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:equatable/equatable.dart';
 import 'package:firebase_app/features/media/domain/media_model.dart';
+import 'package:image_picker/image_picker.dart';
 
 abstract class MediaEvent extends Equatable
 {
@@ -29,14 +28,14 @@ class MediaUpdated extends MediaEvent
 
 class UploadedMediaRequest extends MediaEvent
 {
-  final File file;
+  final XFile file;
   final String title;
   final String adminEmail;
 
   const UploadedMediaRequest({required this.file, required this.title, required this.adminEmail});
 
   @override
-  List<Object?> get props => [file,title,adminEmail];
+  List<Object?> get props => [file.path, title, adminEmail];
 }
 class DeletedMediaRequest extends MediaEvent
 {
